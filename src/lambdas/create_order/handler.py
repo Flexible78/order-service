@@ -17,14 +17,12 @@ from botocore.exceptions import BotoCoreError, ClientError
 from pydantic import ValidationError
 
 from src.lambdas.create_order.schema import CreateOrderRequest
-from src.shared.config.env import get_required_env
+from src.shared.config import get_required_config
 from src.shared.errors.app_error import AppError
 from src.shared.http import api_response
 from src.shared.http.api_response import from_app_error
 
 logger = logging.getLogger(__name__)
-
-STATE_MACHINE_ARN_ENV = "ORDER_CREATION_SM_ARN"
 
 _stepfunctions = boto3.client("stepfunctions")
 
@@ -86,7 +84,7 @@ def handler(event, context=None):
         # ----------------------------------------------------------------
         # 3. Read state machine ARN from env
         # ----------------------------------------------------------------
-        sm_arn = get_required_env(STATE_MACHINE_ARN_ENV)
+        sm_arn = get_required_config("ORDER_CREATION_SM_ARN")
 
         # ----------------------------------------------------------------
         # 4. Generate a unique execution name

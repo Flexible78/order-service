@@ -12,12 +12,12 @@ from __future__ import annotations
 
 import json
 import logging
-import os
 
 import boto3
 from pydantic import ValidationError
 
 from src.lambdas.paypal_webhook.schema import WebhookBody
+from src.shared.config import get_config
 from src.shared.errors.app_error import AppError
 from src.shared.http.api_response import error as api_error
 from src.shared.http.api_response import from_app_error, ok
@@ -93,7 +93,7 @@ def handler(event, context=None):
         # --------------------------------------------------------------
         # 6. Read state machine ARN from env
         # --------------------------------------------------------------
-        sm_arn = os.environ.get(_SM_ARN_ENV, "").strip()
+        sm_arn = get_config(_SM_ARN_ENV) or ""
         if not sm_arn:
             return api_error(
                 500,
