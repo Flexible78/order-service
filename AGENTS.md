@@ -86,28 +86,26 @@ Supabase/Postgres через SQLAlchemy Core (FDS-33), события — SNS/SQ
 
 ## Configuration vs secrets
 
-The project keeps credentials and non-secret configuration in two distinct
-storages with a single, shared read path for each:
+All runtime configuration is read through a single entry point:
+`src.shared.config` (`get_config` for optional values, `get_required_config`
+for mandatory ones). Callers never import `os.environ` and never call
+`get_service_secret` directly.
 
-* **Secrets Manager** — accessed via `SERVICE_SECRET_ARN` and
-  `src/shared/config/secrets.py` (`get_service_secret()`).  Holds credentials
-  only: database user and password, PayPal client id and secret, webhook id.
-  Secret values must never appear in Lambda environment variables, logs, CI
-  output, or committed files.
-* **Environment variables** — read through `src/shared/config/env.py`
-  (`get_required_env`), wired by
-  `.github/workflows/deploy-step-functions.yml` on a per-Lambda basis.  Hold
-  non-secret, per-environment resource names: event bus names and state
-  machine ARNs.  Access to these resources is controlled by IAM, not by
-  secrecy of the name.
-* **New code must read non-secret configuration through**
-  `src.shared.config.env.get_required_env`, never through `os.environ.get`
-  directly.  The helper raises `AppError(500, "CONFIGURATION_ERROR", ...)`
-  when the variable is missing or empty, giving every handler a consistent
-  error shape.
-* **`paypal_webhook`** currently reads `PAYMENT_CONFIRMATION_SM_ARN` through
-  `os.environ.get` directly; it should migrate to `get_required_env` in a
-  follow-up task (FDS-27 follow-up).
+* **Resolution order:** service secret (AWS Secrets Manager) first, then the
+  process environment.  Where a value is physically stored is an operational
+  decision, not a code concern — handlers simply ask for the name.
+* **Secrets Manager** holds credentials only: database user and password,
+  PayPal client id and secret, webhook id.  Secret values must never appear
+  in Lambda environment variables, logs, CI output, or committed files.
+* **Environment variables** hold non-secret, per-environment resource names:
+  event bus names and state machine ARNs.  Access to these resources is
+  controlled by IAM, not by secrecy of the name.
+* **Bootstrap variables:** `SERVICE_SECRET_ARN` and `AWS_REGION` are
+  environment-only by necessity — they are needed to locate and read the
+  secret.  They can never come from the secret itself.
+* **Missing mandatory configuration** raises
+  `AppError(500, "CONFIGURATION_ERROR", ...)`, giving every handler a
+  consistent, structured error shape.
 
 ---
 
@@ -745,3 +743,4 @@ FDS-25 snapshot (2026-07-12):
 - 2026-07-28 [DeepSeek/deepseek-v4-pro] FDS-42: replaced the create_order stub with a thin handler that validates the request envelope (customer_id, items), decodes the API Gateway body (plain or base64), starts the order-creation state machine with a unique execution name, and returns 202 Accepted with an executionId. The ORDER_CREATION_SM_ARN is set on deploy after the state machine exists. Tests cover 202, 400 (malformed body, missing fields), 500 (missing config), and 502 (orchestration failure).
 - 2026-07-28 [DeepSeek/deepseek-v4-pro] FDS-42: replaced manual "if not" checks with declarative pydantic validation via CreateOrderRequest schema; extra fields forbidden; updated readme with field table and response shape.
 - 2026-07-28 [DeepSeek/deepseek-v4-pro] FDS-42: extracted get_required_env into src/shared/config.py; documented configuration-vs-secrets rule (FDS-42-create-order-endpoint)
+- 2026-07-29 [DeepSeek/deepseek-v4-pro] FDS-42: unified configuration entry point — src/shared/config exports get_config/get_required_config; callers never touch os.environ or get_service_secret directly (FDS-42-create-order-endpoint)
