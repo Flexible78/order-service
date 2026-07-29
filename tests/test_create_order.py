@@ -24,7 +24,6 @@ sys.modules["boto3"] = _mock_boto3
 import pytest
 
 from src.lambdas.create_order.handler import (
-    STATE_MACHINE_ARN_ENV,
     _decode_body,
     handler,
 )
@@ -58,7 +57,7 @@ _VALID_EVENT = {
 
 
 def _patch_sm_arn(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv(STATE_MACHINE_ARN_ENV, _SM_ARN)
+    monkeypatch.setenv("ORDER_CREATION_SM_ARN", _SM_ARN)
 
 
 def _assert_response(response: dict, expected_status: int) -> dict:
@@ -100,7 +99,7 @@ def test_valid_payload_returns_202(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_missing_sm_arn_returns_500(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv(STATE_MACHINE_ARN_ENV, raising=False)
+    monkeypatch.delenv("ORDER_CREATION_SM_ARN", raising=False)
     _mock_sfn_client.reset_mock()
 
     response = handler(_VALID_EVENT, None)
@@ -117,7 +116,7 @@ def test_missing_sm_arn_returns_500(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_whitespace_sm_arn_returns_500(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv(STATE_MACHINE_ARN_ENV, "   ")
+    monkeypatch.setenv("ORDER_CREATION_SM_ARN", "   ")
     _mock_sfn_client.reset_mock()
 
     response = handler(_VALID_EVENT, None)
