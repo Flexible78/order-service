@@ -12,3 +12,4 @@ repomix-output.xml
 # Generated docs (PDF/HTML renders)
 docs/INFRA-ENGINEER-OVERVIEW.pdf
 docs/INFRA-ENGINEER-OVERVIEW.rendered.html
+docs/defense-presentation/build/
