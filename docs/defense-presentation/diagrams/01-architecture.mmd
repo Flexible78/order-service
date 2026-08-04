@@ -1,0 +1,31 @@
+graph TD
+    Client[Client / App]
+    PayPal[PayPal API]
+    MenuSvc[Menu Service]
+
+    subgraph AWS["AWS Cloud"]
+        APIGW[HTTP API Gateway<br/>CORS + routes]
+        SF1[Step Functions 1<br/>Order Creation<br/>4 steps]
+        SF2[Step Functions 2<br/>Payment Confirm<br/>3 steps]
+        Lambda[11 Lambda Functions<br/>Python 3.12]
+        Layer[Lambda Layer<br/>shared deps]
+        EB[EventBridge<br/>domain events]
+        SM[Secrets Manager<br/>DB + PayPal creds]
+    end
+
+    subgraph Data["Data"]
+        DB[(Supabase / Postgres<br/>4 tables)]
+    end
+
+    Client -->|HTTP POST/GET| APIGW
+    APIGW -->|invoke| Lambda
+    Lambda -->|start execution| SF1
+    Lambda -->|start execution| SF2
+    SF1 -->|call| Lambda
+    SF2 -->|call| Lambda
+    Lambda -->|SQLAlchemy| DB
+    Lambda -->|HTTP| MenuSvc
+    Lambda -->|REST API| PayPal
+    Lambda -->|put_events| EB
+    Lambda -->|get_secret| SM
+    Lambda -.->|uses| Layer

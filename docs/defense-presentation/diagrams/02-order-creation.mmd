@@ -1,0 +1,41 @@
+sequenceDiagram
+    participant C as Client
+    participant API as API Gateway
+    participant CO as create_order
+    participant SF as Step Functions 1
+    participant V as validate_order
+    participant M as Menu Service
+    participant A as resolve_address
+    participant CS as create_order_step
+    participant PS as create_payment
+    participant PP as PayPal
+    participant DB as Postgres
+
+    C->>API: POST /api/v1/orders
+    API->>CO: invoke
+    CO->>CO: Pydantic validation
+    CO->>SF: start_execution
+    CO-->>API: 202 {executionId}
+    API-->>C: 202 Accepted
+
+    SF->>V: ValidateCart
+    V->>M: HTTP: validate cart
+    M-->>V: prices + availability
+    V-->>SF: {valid: true, items}
+
+    SF->>A: ResolveAddress
+    A->>DB: SELECT/INSERT addresses
+    DB-->>A: address
+    A-->>SF: {delivery_address}
+
+    SF->>CS: CreateOrderStep
+    CS->>CS: snapshot items, compute totals
+    CS->>DB: INSERT orders + items + history
+    DB-->>CS: order
+    CS-->>SF: {order_id, subtotal}
+
+    SF->>PS: CreatePaymentSession
+    PS->>PP: create_order (PayPal)
+    PP-->>PS: {approval_url}
+    PS->>DB: INSERT payments
+    PS-->>SF: {payment: {approval_url}}

@@ -1,0 +1,25 @@
+flowchart TD
+    subgraph "GitHub Secrets (ARN only)"
+        SA[SERVICE_SECRET_ARN<br/>ARN only, NOT the value]
+        OIDC[AWS_ROLE_ARN<br/>OIDC role]
+    end
+
+    subgraph "AWS Secrets Manager"
+        SECRET[JSON secret<br/>{DATABASE_URL, DB_HOST,<br/>PAYPAL_CLIENT_ID, ...}]
+    end
+
+    subgraph "Lambda Runtime"
+        ENV[Env Vars<br/>SERVICE_SECRET_ARN=arn:...<br/>EVENT_BUS_NAME=...]
+        CACHE[Memory Cache<br/>fetched ONCE per cold start]
+    end
+
+    subgraph "NEVER"
+        BAD1[Passwords in code]
+        BAD2[Passwords in logs]
+        BAD3[Passwords in Lambda ENV]
+        BAD4[Passwords in git]
+    end
+
+    SA -->|"ARN points TO"| SECRET
+    SECRET -->|"get_secret_value()"| CACHE
+    ENV -->|"contains ARN only"| SA

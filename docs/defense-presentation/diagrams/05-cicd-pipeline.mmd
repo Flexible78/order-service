@@ -1,0 +1,25 @@
+flowchart TD
+    Push[git push main] --> Step1
+
+    Step1[1. Validate ASL JSON]
+    Step1 --> Step2
+
+    Step2[2. Package: layer.zip + 11 lambda zips]
+    Step2 --> Step3
+
+    Step3[3. Publish Lambda Layer<br/>shared deps]
+    Step3 --> Step4
+
+    Step4[4. Deploy 11 Lambdas<br/>create/update + env + layer]
+    Step4 --> Step5
+
+    Step5[5. Wire API Gateway<br/>CORS + 3 routes]
+    Step5 --> Step6
+
+    Step6[6. Render ASL with real ARNs<br/>deploy 2 state machines]
+    Step6 --> Step7
+
+    Step7[7. Set ORDER_CREATION_SM_ARN<br/>on create_order Lambda]
+    Step7 --> Done
+
+    Done[Production ~3 min]

@@ -1,0 +1,32 @@
+sequenceDiagram
+    participant PP as PayPal
+    participant API as API Gateway
+    participant WH as paypal_webhook
+    participant SF as Step Functions 2
+    participant VP as verify_payment
+    participant MR as mark_payment
+    participant PE as publish_event
+    participant EB as EventBridge
+    participant DB as Postgres
+
+    PP->>API: POST /api/payment/webhook
+    API->>WH: invoke
+    WH->>WH: verify PayPal signature
+    WH->>SF: start_execution
+    WH-->>API: 200 OK
+
+    SF->>VP: VerifyPayment
+    VP->>DB: SELECT payments WHERE provider_ref
+    VP->>PP: get_order + capture_order
+    PP-->>VP: {status: COMPLETED}
+    VP-->>SF: {verified: true, order_id}
+
+    SF->>MR: MarkPaymentResult
+    MR->>DB: UPDATE payments SET status='SUCCEEDED'
+    DB-->>MR: done
+    MR-->>SF: {status: PAID}
+
+    SF->>PE: PublishOrderEvent
+    PE->>EB: put_events(order.paid)
+    EB-->>PE: {EntryCount: 1}
+    PE-->>SF: {published: true}
